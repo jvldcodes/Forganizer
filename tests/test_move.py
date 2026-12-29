@@ -78,3 +78,63 @@ def test_declined_preview_yields_no_moves(tmp_path, monkeypatch):
     assert move.move_files(preview_changes(source)) == 0
     assert document.is_file()
     assert not (tmp_path / "Documents").exists()
+
+
+
+@pytest.fixture
+def relative_symlink(tmp_path):
+    source = tmp_path.resolve() / "incoming"
+    source.mkdir()
+    target = source.parent / "target.pdf"
+    target.write_text("linked content", encoding="utf-8")
+    link = source / "shortcut.pdf"
+    try:
+        link.symlink_to(Path("..") / target.name)
+    except OSError as error:
+        if getattr(error, "winerror", None) == 1314:
+            pytest.skip("Creating symbolic links requires extra permissions on Windows")
+        raise
+    return link
+
+
+def test_preview_and_move_leave_relative_symlink_in_place(
+    relative_symlink, monkeypatch, capsys
+):
+    source = relative_symlink.parent
+    home = source.parent
+    document = source / "report.pdf"
+    document.touch()
+    destination = home / "Documents"
+    monkeypatch.setattr(Path, "home", lambda: home)
+    monkeypatch.setattr("builtins.input", lambda prompt: "yes")
+
+    plan = preview_changes(source)
+
+    assert plan == ((document, destination / document.name),)
+    assert capsys.readouterr().out.splitlines()[0] == f"{source}: 1 files -> moved: 1 files"
+    assert move.move_files(plan) == 1
+    assert relative_symlink.is_symlink()
+    assert relative_symlink.read_text(encoding="utf-8") == "linked content"
+    assert not (destination / relative_symlink.name).is_symlink()
+
+
+def test_move_skips_file_replaced_by_symlink_after_preview(
+    relative_symlink, monkeypatch, capsys
+):
+    source = relative_symlink.parent
+    home = source.parent
+    document = source / "report.pdf"
+    document.touch()
+    monkeypatch.setattr(Path, "home", lambda: home)
+    monkeypatch.setattr("builtins.input", lambda prompt: "yes")
+    plan = preview_changes(source)
+    capsys.readouterr()
+
+    document.unlink()
+    relative_symlink.rename(document)
+
+    assert move.move_files(plan) == 0
+    assert capsys.readouterr().out == "skipped: report.pdf (Symbolic link)\n"
+    assert document.is_symlink()
+    assert document.read_text(encoding="utf-8") == "linked content"
+    assert not (home / "Documents").exists()

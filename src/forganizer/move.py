@@ -56,8 +56,11 @@ def move_files(plan: MovePlan) -> int:
     for source, destination in plan:
         try:
             source_mode = source.lstat().st_mode
-            if not (stat.S_ISREG(source_mode) or stat.S_ISLNK(source_mode)):
-                print(f"skipped: {source} (Source is no longer a file)")
+            if stat.S_ISLNK(source_mode):
+                print(f"skipped: {source.name} (Symbolic link)")
+                continue
+            if not stat.S_ISREG(source_mode):
+                print(f"skipped: {source} (Source is no longer a regular file)")
                 continue
 
             destination.parent.mkdir(parents=True, exist_ok=True)

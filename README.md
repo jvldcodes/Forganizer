@@ -1,6 +1,6 @@
 # Forganizer
 
-Forganizer is a command-line tool for sorting the files in a folder by extension. Point it at a folder such as Downloads and it shows how many files would move to each destination. You approve the preview before it moves anything. It scans only the files directly inside the folder you give it.
+Forganizer is a command-line tool for sorting the files in a folder by extension. Point it at a folder such as Downloads and it shows how many files would move to each destination. You approve the preview before it moves anything. It scans only the regular files directly inside the folder you give it and skips symbolic links.
 
 ## Install
 

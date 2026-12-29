@@ -14,11 +14,11 @@ def validate_directory(path: str | PathLike[str]) -> bool:
 
 
 def scan_directory(directory: str | PathLike[str]) -> list[Path]:
-    """Return paths to files directly inside directory."""
+    """Return paths to regular files directly inside directory."""
     files: list[Path] = []
     with scandir(expanduser(directory)) as entries:
         for entry in entries:
-            if entry.is_file():
+            if entry.is_file(follow_symlinks=False):
                 files.append(Path(entry.path))
 
     return files
